@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Phoenix Group Crossword</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Roboto:wght@300;400;700&family=Ruslan+Display&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Base Styling */
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            overflow: hidden;
+            touch-action: manipulation;
+            color: #333;
+            transition: background 0.3s ease;
+            /* CRITICAL FIX for Mobile Chrome Footer Issue: Use dvh */
+            height: 100vh; /* Fallback */
+            height: 100dvh; 
+        }
+
+        /* Fonts */
+        .elegant-font { font-family: 'Playfair Display', serif; }
+        .riddle-font { font-family: 'Ruslan Display', cursive; letter-spacing: 0.5px; }
+
+        /* Marquee */
+        .marquee-container {
+            height: 24px;
+            background: linear-gradient(90deg, #581c87, #7e22ce);
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            flex-shrink: 0;
+        }
+        .marquee-text {
+            white-space: nowrap;
+            animation: marquee 25s linear infinite;
+            color: #fff;
+            font-size: 0.75rem;
+        }
+        @keyframes marquee {
+            0% { transform: translate(100%, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+
+        /* Header Capsule - WIDER to fit text */
+        .header-capsule {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(4px);
+            border: 1px solid #a855f7;
+            border-radius: 50px;
+            padding: 8px 12px; /* Less horizontal padding to give text space */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.15);
+            margin-top: 5px;
+            width: 98%; /* Maximized width */
+            max-width: 600px;
+        }
+
+        /* Grid Container */
+        #crosswordGrid {
+            border: 3px solid #7c3aed; 
+            background-color: rgba(255, 255, 255, 0.2); 
+            backdrop-filter: blur(5px);
+            border-radius: 16px;
+            padding: 10px;
+            box-shadow: 0 10px 40px rgba(31, 38, 135, 0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            transform-origin: center center;
+            transition: transform 0.2s ease;
+        }
+
+        /* Row Styling */
+        .grid-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 4px; 
+        }
+
+        /* Cell Styling */
+        .grid-cell {
+            width: 34px; 
+            height: 34px;
+            text-transform: uppercase;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border: 1px solid #94a3b8;
+            background-color: #ffffff;
+            border-radius: 5px;
+            color: #4c1d95;
+            margin: 0 1px;
+            box-sizing: border-box;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .spacer-cell {
+            width: 34px; 
+            height: 34px;
+            margin: 0 1px;
+            border: 1px solid transparent;
+            background: transparent;
+            box-sizing: border-box;
+            pointer-events: none;
+        }
+
+        .grid-cell:focus {
+            background-color: #f3e8ff;
+            outline: none;
+            border: 2px solid #7c3aed;
+            color: #2e1065;
+            z-index: 10;
+        }
+
+        .vertical-highlight {
+            background-color: #e9d5ff !important;
+            border: 2px solid #7c3aed !important;
+            color: #5b21b6;
+        }
+
+        /* Lamp Icon */
+        .lamp-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.95);
+            border: 2px solid #a855f7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin-right: 6px;
+            transition: transform 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .lamp-icon:hover { transform: scale(1.1); background: #fff; }
+        .lamp-icon i { font-size: 1rem; color: #eab308; }
+
+        /* Footer - Ensure Visibility */
+        .floating-bar {
+            background: #6d28d9;
+            border: 2px solid #8b5cf6;
+            border-radius: 40px;
+            padding: 8px 20px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: white;
+            min-height: 48px;
+            z-index: 50; /* Ensure on top */
+        }
+
+        /* Mobile Adjustments for very small screens */
+        @media (max-width: 380px) {
+            .grid-cell, .spacer-cell, .lamp-icon { width: 30px; height: 30px; font-size: 0.9rem; }
+            .header-capsule { padding: 6px 8px; }
+        }
+
+        /* Login Card */
+        .login-card {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+            border-top: 4px solid #8b5cf6;
+            padding: 24px;
+            width: 90%;
+            max-width: 300px;
+            text-align: center;
+        }
+        
+        .modern-input {
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            color: #6b21a8;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center w-full">
+
+    <!-- Login -->
+    <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm">
+        <div class="login-card animate-fade-in-up">
+            <div class="w-14 h-14 bg-purple-50 rounded-full flex items-center justify-center mx-auto mb-3 border border-purple-200">
+                <i class="fas fa-feather-alt text-2xl text-purple-600"></i>
+            </div>
+            <h1 class="text-xl font-bold text-purple-800 mb-0 elegant-font">Группа «Феникс»</h1>
+            <p class="text-purple-400 text-xs mb-5 uppercase tracking-wider">Кроссворд</p>
+            <div class="mb-4">
+                <input type="text" id="playerNameInput" class="modern-input w-full px-4 py-3 rounded-lg text-center font-bold placeholder-purple-300 elegant-font" placeholder="Ваше Имя">
+            </div>
+            <button onclick="startGame()" class="w-full py-3 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold tracking-wide shadow-md transition active:scale-95">
+                НАЧАТЬ
+            </button>
+            <p id="loginError" class="text-red-500 text-xs mt-2 hidden">Введите имя</p>
+        </div>
+    </div>
+
+    <!-- Locked -->
+    <div id="lockedScreen" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-slate-900 text-white p-4 text-center">
+        <div class="w-20 h-20 rounded-full bg-slate-800 flex items-center justify-center mb-4 border border-slate-700">
+            <i class="fas fa-lock text-3xl text-red-500"></i>
+        </div>
+        <h2 class="text-2xl font-light">Игра завершена</h2>
+    </div>
+
+    <!-- Game UI -->
+    <div id="gameUI" class="hidden flex-col h-full w-full items-center relative justify-between">
+        
+        <!-- Top Section -->
+        <div class="w-full flex flex-col items-center shrink-0 z-20">
+            <div class="w-full marquee-container">
+                <div class="marquee-text">
+                    Группа «Феникс» приветствует вас! Удачи!
+                </div>
+            </div>
+
+            <!-- Header: Expanded width, text responsiveness -->
+            <div class="w-full flex justify-center pt-2 pb-1">
+                <div class="header-capsule">
+                    <!-- Riddle Text -->
+                    <div class="flex items-center gap-2 overflow-hidden flex-1 justify-center min-w-0">
+                        <span class="text-purple-600 font-bold text-[10px] md:text-xs uppercase tracking-wide shrink-0">ЗАГАДКА:</span>
+                        <!-- Use min-w-0 and truncate to prevent overflow, but allow decent width -->
+                        <h2 class="elegant-font text-purple-900 text-xs md:text-sm font-semibold truncate" title="Мудрая Леди Группы Феникса">
+                            Мудрая Леди Группы Феникса
+                        </h2>
+                    </div>
+                    
+                    <div class="w-px h-4 bg-purple-300 shrink-0"></div>
+
+                    <!-- Player Name -->
+                    <div class="flex items-center gap-1 shrink-0">
+                        <i class="fas fa-user text-purple-500 text-xs"></i>
+                        <span id="displayPlayerName" class="text-purple-700 font-bold text-xs md:text-sm uppercase elegant-font max-w-[80px] truncate">---</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hint Banner -->
+        <div id="hintContainer" class="absolute top-24 z-30 flex justify-center opacity-0 translate-y-[-5px] pointer-events-none transition-all duration-300 w-full">
+            <div class="bg-white/95 border-l-4 border-purple-500 text-purple-900 rounded-r-lg px-4 py-2 shadow-xl max-w-[90%] text-center pointer-events-auto">
+                <span id="currentHintText" class="text-sm font-medium elegant-font">...</span>
+            </div>
+        </div>
+
+        <!-- Grid Container - Centered and Scaled -->
+        <div class="flex-grow flex items-center justify-center w-full relative z-10 overflow-hidden">
+            <div id="crosswordGrid">
+                <!-- JS generated -->
+            </div>
+        </div>
+
+        <!-- Floating Footer: Ensured visibility with margin-bottom -->
+        <div class="shrink-0 w-full flex justify-center pb-6 pt-2 z-20">
+            <div class="floating-bar">
+                <label class="cursor-pointer group flex items-center justify-center w-8 h-8 relative" title="Change Background">
+                    <i class="fas fa-image text-white/80 group-hover:text-white transition-all text-xl"></i>
+                    <!-- z-index fix for input -->
+                    <input type="file" id="bgInput" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" onchange="changeBackground(this)">
+                </label>
+
+                <div class="w-px h-5 bg-purple-400"></div>
+
+                <div class="font-mono text-lg text-white font-bold min-w-[50px] text-center" id="timer">00:00</div>
+
+                <div class="w-px h-5 bg-purple-400"></div>
+
+                <button onclick="toggleHelp()" class="group flex items-center justify-center w-8 h-8">
+                    <i class="fas fa-question-circle text-white/80 group-hover:text-white transition-all text-xl"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Win Modal -->
+    <div id="winModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl p-6 w-full max-w-sm text-center shadow-2xl relative border-t-8 border-purple-500">
+            <h2 class="text-3xl font-bold text-purple-800 mb-5 riddle-font">ПОБЕДА!</h2>
+            <div class="bg-purple-50 rounded-lg p-4 mb-5 border border-purple-100">
+                <p class="text-xs text-purple-400 uppercase font-bold mb-1">Ответ</p>
+                <p class="text-xl text-purple-700 font-bold elegant-font">ИРИНА ШКУРДЮК</p>
+            </div>
+            <div class="flex justify-between text-sm text-gray-500 mb-6 px-4">
+                <span>Время: <b id="winTime" class="text-purple-600">00:00</b></span>
+                <span>Игрок: <b id="winnerName" class="text-purple-600">---</b></span>
+            </div>
+            <button onclick="closeGame()" class="w-full py-3 rounded-lg bg-slate-800 text-white font-bold text-base hover:bg-slate-700 transition">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-lg p-6 max-w-xs w-full shadow-xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-purple-800 text-lg">Инструкция</h3>
+                <button onclick="toggleHelp()"><i class="fas fa-times text-gray-400 hover:text-red-500 text-lg"></i></button>
+            </div>
+            <ul class="text-base space-y-3 text-gray-600">
+                <li class="flex items-center gap-3"><i class="fas fa-lightbulb text-yellow-500 w-5"></i><span>Лампа = Подсказка</span></li>
+                <li class="flex items-center gap-3"><i class="fas fa-keyboard text-purple-500 w-5"></i><span>Заполни слова</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const gameData = [
+            { word: "ИНДИГО", hint: "Джинсы — Аура — Спектр", intersectIdx: 0 },
+            { word: "КУКУРУЗА", hint: "Попкорн — Хрущев — Початок", intersectIdx: 4 },
+            { word: "ВИШНЯ", hint: "Сад — Пьеса — Косточка", intersectIdx: 1 },
+            { word: "МАЛИНА", hint: "Медведь — Жаргон — Ягода", intersectIdx: 3 },
+            { word: "СОБАКА", hint: "Павлов — Космос — Друг", intersectIdx: 3 },
+            { word: "ШЕРСТЬ", hint: "Овца — Клубок — Тепло", intersectIdx: 0 },
+            { word: "ТЫКВА", hint: "Золушка — Карета — Хэллоуин", intersectIdx: 2 },
+            { word: "УТКА", hint: "Охота — Яблоки — Газета", intersectIdx: 0 },
+            { word: "ТОПОР", hint: "Раскольников — Дрова — Каша", intersectIdx: 4 },
+            { word: "МЕД", hint: "Пчела — Винни-Пух — Вечность", intersectIdx: 2 },
+            { word: "ИНДЮК", hint: "Америка — \"Думы\" — Суп", intersectIdx: 3 },
+            { word: "ХЛОПОК", hint: "Вата — Узбекистан — Ткань", intersectIdx: 5 }
+        ];
+
+        let startTime, timerInterval;
+
+        window.onload = function() {
+            if (localStorage.getItem('phoenix_played') === 'true') {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('lockedScreen').classList.remove('hidden');
+                document.getElementById('lockedScreen').classList.add('flex');
+            }
+            adjustGridScale();
+            window.addEventListener('resize', adjustGridScale);
+        };
+
+        function adjustGridScale() {
+            const h = window.innerHeight;
+            const w = window.innerWidth;
+            const grid = document.getElementById('crosswordGrid');
+            
+            // SIGNIFICANTLY INCREASED SCALE FOR MOBILE
+            let scale = 1;
+            
+            if (h < 700) {
+                // Small phones
+                scale = 0.85; 
+            } else if (h < 850) {
+                // Medium phones
+                scale = 0.95; 
+            } else {
+                scale = 1.0;
+            }
+
+            // Width constraint fallback only for extremely narrow screens
+            if (w < 360) {
+                scale = Math.min(scale, 0.75);
+            } else if (w < 450) {
+                 // On standard mobile width (375-430px), allow it to be big
+                scale = Math.min(scale, 0.90);
+            }
+
+            grid.style.transform = `scale(${scale})`;
+        }
+
+        function startGame() {
+            const name = document.getElementById('playerNameInput').value.trim();
+            if (!name) {
+                document.getElementById('loginError').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('displayPlayerName').textContent = name;
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('gameUI').classList.remove('hidden');
+            document.getElementById('gameUI').classList.add('flex');
+            renderGrid();
+            startTime = new Date();
+            timerInterval = setInterval(updateTimer, 1000);
+            setTimeout(adjustGridScale, 100);
+        }
+
+        function updateTimer() {
+            const now = new Date();
+            const diff = Math.floor((now - startTime) / 1000);
+            const m = Math.floor(diff / 60).toString().padStart(2, '0');
+            const s = (diff % 60).toString().padStart(2, '0');
+            document.getElementById('timer').textContent = `${m}:${s}`;
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('crosswordGrid');
+            container.innerHTML = '';
+            const maxLeft = Math.max(...gameData.map(d => d.intersectIdx));
+
+            gameData.forEach((item, index) => {
+                if (index === 5) {
+                    const sep = document.createElement('div');
+                    sep.style.height = '10px';
+                    container.appendChild(sep);
+                }
+
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'grid-row';
+                rowDiv.dataset.rowIndex = index;
+
+                const lamp = document.createElement('div');
+                lamp.className = 'lamp-icon shrink-0';
+                lamp.innerHTML = '<i class="fas fa-lightbulb"></i>';
+                lamp.onclick = (e) => { e.stopPropagation(); showHint(index); };
+                rowDiv.appendChild(lamp);
+
+                const spacerCount = maxLeft - item.intersectIdx;
+                for(let k=0; k<spacerCount; k++) {
+                    const spacer = document.createElement('div');
+                    spacer.className = 'spacer-cell';
+                    rowDiv.appendChild(spacer);
+                }
+
+                for (let i = 0; i < item.word.length; i++) {
+                    const cell = document.createElement('input');
+                    cell.type = 'text';
+                    cell.maxLength = 1;
+                    cell.className = 'grid-cell focus:ring-0';
+                    if (i === item.intersectIdx) cell.classList.add('vertical-highlight');
+                    
+                    cell.dataset.row = index;
+                    cell.dataset.col = i;
+
+                    cell.oninput = (e) => handleInput(e, index, i);
+                    cell.onkeydown = (e) => handleNavigation(e, index, i);
+                    cell.onclick = function() { this.focus(); };
+
+                    rowDiv.appendChild(cell);
+                }
+                container.appendChild(rowDiv);
+            });
+        }
+
+        function showHint(index) {
+            const hint = gameData[index].hint;
+            const container = document.getElementById('hintContainer');
+            document.getElementById('currentHintText').textContent = hint;
+            container.style.opacity = '1';
+            container.style.transform = 'translateY(0)';
+            
+            document.querySelectorAll('.lamp-icon').forEach(l => {
+                l.style.background = 'rgba(255,255,255,0.95)';
+                l.querySelector('i').style.color = '#eab308';
+            });
+            
+            const currentRow = document.querySelector(`div[data-row-index="${index}"]`);
+            if(currentRow) {
+                const activeLamp = currentRow.querySelector('.lamp-icon');
+                if(activeLamp) {
+                    activeLamp.style.background = '#a855f7';
+                    activeLamp.querySelector('i').style.color = '#fff';
+                }
+            }
+        }
+
+        function handleInput(e, rowIdx, colIdx) {
+            let val = e.target.value.toUpperCase();
+            if (!/[А-ЯЁ]/.test(val)) {
+                e.target.value = '';
+                return;
+            }
+            e.target.value = val;
+            const row = document.querySelector(`div[data-row-index="${rowIdx}"]`);
+            const nextCell = row.querySelector(`input[data-col="${colIdx + 1}"]`);
+            if (nextCell) nextCell.focus();
+            else checkWinCondition();
+        }
+
+        function handleNavigation(e, rowIdx, colIdx) {
+            if (e.key === 'Backspace' && e.target.value === '') {
+                const row = document.querySelector(`div[data-row-index="${rowIdx}"]`);
+                const prevCell = row.querySelector(`input[data-col="${colIdx - 1}"]`);
+                if (prevCell) prevCell.focus();
+            }
+        }
+
+        function checkWinCondition() {
+            let allCorrect = true;
+            gameData.forEach((item, rIdx) => {
+                const rowDiv = document.querySelector(`div[data-row-index="${rIdx}"]`);
+                if(!rowDiv) return; 
+                const inputs = rowDiv.querySelectorAll('input.grid-cell');
+                let wordInput = '';
+                inputs.forEach(input => wordInput += input.value);
+                if (wordInput !== item.word) allCorrect = false;
+            });
+            if (allCorrect) {
+                clearInterval(timerInterval);
+                localStorage.setItem('phoenix_played', 'true');
+                document.getElementById('winnerName').textContent = document.getElementById('displayPlayerName').textContent;
+                document.getElementById('winTime').textContent = document.getElementById('timer').textContent;
+                document.getElementById('winModal').classList.remove('hidden');
+            }
+        }
+
+        function closeGame() { location.reload(); }
+        function toggleHelp() { document.getElementById('helpModal').classList.toggle('hidden'); }
+        
+        // Fixed Background Function
+        function changeBackground(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    // Use CSSText to force override efficiently and cover the whole screen
+                    document.body.style.cssText = `
+                        background-image: url('${e.target.result}');
+                        background-size: cover;
+                        background-position: center;
+                        background-attachment: fixed;
+                        background-repeat: no-repeat;
+                        height: 100dvh;
+                    `;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+    </script>
+</body>
+</html>
+
